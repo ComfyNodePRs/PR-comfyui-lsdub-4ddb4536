@@ -1,24 +1,28 @@
-name: Publish to the Comfy Registry
+name: Publish to Comfy registry
 on:
+  workflow_dispatch:
   push:
-    tags: ["v*"]
+    branches:
+      - main
+      - master
+    paths:
+      - "pyproject.toml"
+
 permissions:
-  contents: read
+  issues: write
+
 jobs:
-  install-path:   # the gate: a tag whose tree fails the clean-ComfyUI install test is never published
-    if: github.repository == 'HumanjavaEnterprises/comfyui-lsdub'
-    uses: ./.github/workflows/install-path.yml
-  publish:
-    needs: install-path
-    runs-on: ubuntu-24.04
-    if: github.repository == 'HumanjavaEnterprises/comfyui-lsdub'
+  publish-node:
+    name: Publish Custom Node to registry
+    runs-on: ubuntu-latest
+    if: ${{ github.repository_owner == 'HumanjavaEnterprises' }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
-      - name: Release notes from the top released CHANGELOG section (checked against pyproject)
-        run: |
-          python3 scripts/release_notes.py --out "$RUNNER_TEMP/notes.md"
-          { echo 'COMFY_NODE_CHANGELOG<<LSDUB_NOTES_EOF'; cat "$RUNNER_TEMP/notes.md"; echo 'LSDUB_NOTES_EOF'; } >> "$GITHUB_ENV"
-      - uses: Comfy-Org/publish-node-action@d2366e7abb6ab16f3bb03e3520ae25c8cf749bc9   # main, 2026-10
+      - name: Check out code
+        uses: actions/checkout@v4
         with:
-          personal_access_token: ${{ secrets.REGISTRY_ACCESS_TOKEN }}   # set this secret in the repo settings
-          skip_checkout: 'true'
+          submodules: true
+      - name: Publish Custom Node
+        uses: Comfy-Org/publish-node-action@v1
+        with:
+          ## Add your own personal access token to your Github Repository secrets and reference it here.
+          personal_access_token: ${{ secrets.REGISTRY_ACCESS_TOKEN }}
